@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "NCS QuickPlay",
+  "version": "1.0",
+  "description": "Play NCS tracks instantly without waiting for full load.",
+  "content_scripts": [
+    {
+      "matches": ["https://ncs.io/*"],
+      "js": ["content_script.js"]
+    }
+  ]
+}
