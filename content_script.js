@@ -14,14 +14,18 @@
     wrapper.style.marginTop = "6px";
     wrapper.style.display = "flex";
     wrapper.style.alignItems = "center";
-    wrapper.style.gap = "6px";
+    wrapper.style.gap = "8px";
 
     const playBtn = document.createElement("button");
     playBtn.textContent = "▶️";
     playBtn.style.cursor = "pointer";
     playBtn.style.border = "none";
     playBtn.style.background = "none";
-    playBtn.style.fontSize = "16px";
+    playBtn.style.fontSize = "22px"; // ⬅ 再生ボタンを少し大きく
+    playBtn.style.lineHeight = "1";
+    playBtn.style.padding = "0";
+    playBtn.style.width = "28px";
+    playBtn.style.height = "28px";
 
     const seek = document.createElement("input");
     seek.type = "range";
@@ -41,18 +45,26 @@
 
     let dragging = false;
 
-    playBtn.onclick = () => {
+    function setAsCurrent() {
+      // すでに同じなら何もしない
+      if (currentAudio === audio) return;
+
       // 他の曲を止める
       if (currentAudio && currentAudio !== audio) {
         currentAudio.pause();
         if (currentTrack) currentTrack.playBtn.textContent = "▶️";
       }
 
+      currentAudio = audio;
+      currentTrack = { audio, playBtn };
+    }
+
+    playBtn.onclick = () => {
+      setAsCurrent();
+
       if (audio.paused) {
         audio.play();
         playBtn.textContent = "⏸️";
-        currentAudio = audio;
-        currentTrack = { audio, playBtn };
       } else {
         audio.pause();
         playBtn.textContent = "▶️";
@@ -70,9 +82,9 @@
         audio.currentTime = (seek.value / 100) * audio.duration;
       }
       dragging = false;
+      setAsCurrent(); // ⬅ シーク操作でも「最後に触ったプレイヤー」として扱う
     };
 
-    // 常に「現在 / 合計」の形式で更新
     audio.ontimeupdate = () => {
       if (!dragging && audio.duration > 0) {
         seek.value = (audio.currentTime / audio.duration) * 100;
@@ -80,7 +92,6 @@
       time.textContent = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
     };
 
-    // メタデータ読み込み後もすぐ合計時間を反映
     audio.onloadedmetadata = () => {
       time.textContent = `0:00 / ${formatTime(audio.duration)}`;
     };
@@ -90,9 +101,6 @@
       seek.value = 0;
       time.textContent = `0:00 / ${formatTime(audio.duration)}`;
     };
-
-    // 再生前でも合計時間欄を固定
-    time.textContent = `0:00 / 0:00`;
   }
 
   // 元プレイヤークリック無効化
@@ -104,7 +112,7 @@
     }
   }, true);
 
-  // スペースキーで一時停止・再生
+  // スペースキーで再生/一時停止
   document.addEventListener("keydown", (e) => {
     if (e.code === "Space" && currentAudio) {
       e.preventDefault();
