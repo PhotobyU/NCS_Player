@@ -21,7 +21,7 @@
     playBtn.style.cursor = "pointer";
     playBtn.style.border = "none";
     playBtn.style.background = "none";
-    playBtn.style.fontSize = "22px"; // ⬅ 再生ボタンを少し大きく
+    playBtn.style.fontSize = "22px"; // 再生ボタン大きめ
     playBtn.style.lineHeight = "1";
     playBtn.style.padding = "0";
     playBtn.style.width = "28px";
@@ -79,10 +79,19 @@
 
     seek.onchange = () => {
       if (audio.duration > 0) {
-        audio.currentTime = (seek.value / 100) * audio.duration;
+        const newTime = (seek.value / 100) * audio.duration;
+
+        // このプレイヤーをアクティブ化
+        setAsCurrent();
+        audio.currentTime = newTime;
+
+        // 再生中でなければ即再生
+        if (audio.paused) {
+          audio.play();
+          playBtn.textContent = "⏸️";
+        }
       }
       dragging = false;
-      setAsCurrent(); // ⬅ シーク操作でも「最後に触ったプレイヤー」として扱う
     };
 
     audio.ontimeupdate = () => {
@@ -101,6 +110,9 @@
       seek.value = 0;
       time.textContent = `0:00 / ${formatTime(audio.duration)}`;
     };
+
+    // 初期化
+    time.textContent = `0:00 / 0:00`;
   }
 
   // 元プレイヤークリック無効化
@@ -112,7 +124,7 @@
     }
   }, true);
 
-  // スペースキーで再生/一時停止
+  // スペースキーで一時停止・再生
   document.addEventListener("keydown", (e) => {
     if (e.code === "Space" && currentAudio) {
       e.preventDefault();
