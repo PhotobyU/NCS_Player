@@ -31,13 +31,13 @@
     seek.style.flex = "1";
 
     const time = document.createElement("span");
-    time.textContent = "0:00";
+    time.textContent = "0:00 / 0:00";
 
     wrapper.append(playBtn, seek, time);
     container.appendChild(wrapper);
 
     const audio = new Audio(url);
-    audio.preload = "auto"; // ダウンロード完了を待たずにストリーミング開始
+    audio.preload = "auto"; // ストリーミング再生
 
     let dragging = false;
 
@@ -62,7 +62,7 @@
     seek.oninput = () => {
       dragging = true;
       const pct = seek.value / 100;
-      time.textContent = formatTime(pct * audio.duration);
+      time.textContent = `${formatTime(pct * audio.duration)} / ${formatTime(audio.duration)}`;
     };
 
     seek.onchange = () => {
@@ -72,17 +72,27 @@
       dragging = false;
     };
 
+    // 常に「現在 / 合計」の形式で更新
     audio.ontimeupdate = () => {
       if (!dragging && audio.duration > 0) {
         seek.value = (audio.currentTime / audio.duration) * 100;
-        time.textContent = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
       }
+      time.textContent = `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`;
+    };
+
+    // メタデータ読み込み後もすぐ合計時間を反映
+    audio.onloadedmetadata = () => {
+      time.textContent = `0:00 / ${formatTime(audio.duration)}`;
     };
 
     audio.onended = () => {
       playBtn.textContent = "▶️";
       seek.value = 0;
+      time.textContent = `0:00 / ${formatTime(audio.duration)}`;
     };
+
+    // 再生前でも合計時間欄を固定
+    time.textContent = `0:00 / 0:00`;
   }
 
   // 元プレイヤークリック無効化
@@ -94,17 +104,28 @@
     }
   }, true);
 
+  // スペースキーで一時停止・再生
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && currentAudio) {
+      e.preventDefault();
+      if (currentAudio.paused) {
+        currentAudio.play();
+        if (currentTrack) currentTrack.playBtn.textContent = "⏸️";
+      } else {
+        currentAudio.pause();
+        if (currentTrack) currentTrack.playBtn.textContent = "▶️";
+      }
+    }
+  });
+
   // 各曲セルにプレイヤー挿入
   function injectPlayers() {
     document.querySelectorAll("td[style*='width:25%']").forEach((td) => {
-      // すでにプレイヤーがある場合はスキップ
       if (td.querySelector(".quickplay-player")) return;
 
-      // 曲タイトル要素を探す
       const titleLink = td.querySelector("a[href*='/']");
       const trackName = titleLink?.textContent.trim() || "Unknown";
 
-      // 対応する .player-play ボタンを同じ行から探す
       const row = td.closest("tr");
       const playBtn = row?.querySelector(".player-play");
       if (!playBtn) return;
@@ -112,7 +133,6 @@
       const url = playBtn.dataset.url;
       if (!url) return;
 
-      // ミニプレイヤー生成
       const container = document.createElement("div");
       container.className = "quickplay-player";
       td.appendChild(container);
@@ -120,7 +140,6 @@
     });
   }
 
-  // 初期実行＋動的更新対応
   injectPlayers();
   const observer = new MutationObserver(injectPlayers);
   observer.observe(document.body, { childList: true, subtree: true });
