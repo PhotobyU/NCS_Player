@@ -115,14 +115,14 @@
     time.textContent = `0:00 / 0:00`;
   }
 
-  // 元プレイヤークリック無効化
-  document.addEventListener("click", (e) => {
-    const orig = e.target.closest(".player-play");
-    if (orig) {
-      e.stopImmediatePropagation();
-      e.preventDefault();
-    }
-  }, true);
+  // // 元プレイヤークリック無効化
+  // document.addEventListener("click", (e) => {
+  //   const orig = e.target.closest(".player-play");
+  //   if (orig) {
+  //     e.stopImmediatePropagation();
+  //     e.preventDefault();
+  //   }
+  // }, true);
 
   // スペースキーで一時停止・再生
   document.addEventListener("keydown", (e) => {
